@@ -1,39 +1,29 @@
 # 基于光电导航的智能移动测量小车
 
-![星火杯智能小车示意图。第十四届星火杯全校第一，实车全程用时 41 秒。](assets/banner.svg)
+![第十四届星火杯全校第一，实车全程 41 秒。右侧为小车俯视示意图。](assets/banner.svg)
 
-**Starfire Intelligent Navigation Vehicle**
+**Starfire Intelligent Navigation Vehicle** · An STM32F407 and an OpenMV H7 Plus guide a four-wheel robot through an obstacle course, read a sequence of colors and reverse into a parking bay.
 
-An autonomous four-wheel robot built around an STM32F407 and an OpenMV H7 Plus. It completed the course in **41 seconds**, taking **first place university-wide** in the 14th Starfire Cup.
+[主控入口](stm32f407vet6/Core/Src/main.c) · [任务状态机](stm32f407vet6/App/mission_fsm.c) · [OpenMV 程序](openmv4h7plus/MAIN/main.py) · [构建与测试](stm32f407vet6/README.md) · [下载固件](https://github.com/1009delight-alt/starfire-smart-car/releases/tag/v1.0.0)
 
-**第十四届星火杯 · 赛题二 · 全校第一**　｜　实车全程 **41 秒**
+第十四届星火杯赛题二要求小车沿黑线自主行驶。途中既要绕开障碍、按路牌选路，又要记下四个色块的先后顺序。抵达车库后，小车转动车身，使车尾对准库位，再倒车入库并停稳。
 
-[系统设计](docs/engineering.md) · [从约 75 秒到 41 秒](docs/development.md) · [车载屏幕预览](assets/display.png)
+![任务按循迹、避障、选路、识色、入库的顺序进行。](assets/mission.svg)
 
-## 一圈赛道，五项任务
+## 行驶中怎样选路和避障？
 
-小车沿黑线出发，绕过障碍物，根据转向牌选择岔路，依次记录四个色块，最后找到车库并倒车入库。全程由车载控制器和相机协同完成。
+小车把循迹和视觉识别分开处理。STM32F407 持续读取灰度与轮速，OpenMV 只处理当前赛段需要的标志。比如到了岔路，相机负责读箭头，主控负责从地面黑线中选出对应的分支。
 
-![任务顺序为循迹出发、连续绕障、分岔选路、读取四色、倒车入库。](assets/mission.svg)
+避障时，早期方案需要停下来原地转向。后续方案让小车沿两段弧线连续行驶，再斜向找回主线。
 
-## 谁来决定小车往哪走？
+![车辆自左向右行驶，从车身右侧绕过障碍，再斜向回到主线。](assets/avoidance.svg)
 
-灰度传感器负责看脚下的线，OpenMV 负责看前方的标志。到达分岔时，相机告诉主控应该选哪一侧，主控再从灰度阵列看到的两段黑线中选出目标，实时调整左右轮速。
+*俯视图中，车辆从左向右行驶。灰色虚线是地面黑线，青色实线和金色实线是两段转弯，青色虚线是直行找线的路段。*
 
-![系统框图。灰度、超声和相机向 STM32F407 提供信息，主控驱动彩屏与电机，编码器反馈实际运动。](assets/architecture.svg)
+## 从哪里读起？
 
-## 绕过障碍后，怎样找回原线？
+- [系统设计](docs/engineering.md)　查看系统框图、轮速闭环和入库条件。
+- [开发复盘](docs/development.md)　查看实车计时、调试屏图例和离线测试中的四个识色误判。
+- [源码索引](docs/engineering.md#源码索引)　按功能定位比赛程序，另附[历史调试脚本](openmv4h7plus/history/README.md)和[视觉测试集](openmv4h7plus/test/右前45度场景/标签.csv)。
 
-早期方案需要停车、原地转向，再斜着驶离主线。双弧线方案让小车在前进中转向。第一段向右绕出，第二段反向转弯，直到车头朝向原线。接下来直行找线，连续看到一条位置合适的窄线后，恢复循迹。
-
-![俯视路径示意。小车沿第一段弧线向右绕出，第二段反向转弯，再斜向返回主线。](assets/avoidance.svg)
-
-## 实车调试与验证
-
-第一次跑完全程用时约 **75 秒**。正式比赛用时 **41 秒**。两次记录之间，项目调整了轮速控制、避障路径和视觉任务的切换时机。详细过程见[开发复盘](docs/development.md)。
-
-![车载彩屏电脑模拟画面，从左到右为四色顺序、灰度采样和循迹调试。](assets/display.png)
-
-*车载彩屏的电脑模拟预览。左侧显示四色记录，中间显示灰度读数，右侧对比目标与实际轮速。画面使用测试数据。*
-
-本仓库用于展示项目成果与设计思路。控制程序、固件、调参表及原始调试资料保留在本地。
+当前主控默认运行双弧线避障比赛模式。固件包按来源分别标注，历史标签 `v40s` 是版本名。

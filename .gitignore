@@ -1,0 +1,13 @@
+/.verify/
+__pycache__/
+*.pyc
+*.bak
+*.exe
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+/stm32f407vet6/test/ui/out/
+/stm32f407vet6/.cmsis/tools-environment.yml
+/stm32f407vet6/.vscode/settings.json
+/stm32f407vet6/*.cbuild-pack.yml
